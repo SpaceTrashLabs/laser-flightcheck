@@ -1,9 +1,9 @@
-# laser-fightcheck
+# laser-flightcheck
 ## photo to laser engraving converter
 
 Turns a photo into a pattern of dots a laser can engrave. Works with any laser, and with any software that can engrave an image. Runs entirely in the browser, nothing gets uploaded anywhere.
 
-Use it here: https://spacetrashlabs.github.io/laser-fightcheck/
+Use it here: https://spacetrashlabs.github.io/laser-flightcheck/
 
 You can also download the files and open `index.html`. There is nothing to install.
 
