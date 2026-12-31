@@ -1,0 +1,8 @@
+{
+  "name": "laser-fightcheck",
+  "version": "0.1.0",
+  "private": true,
+  "license": "GPL-3.0-only",
+  "description": "Turns photos into engraving-ready dot patterns for any laser, in the browser.",
+  "scripts": { "test": "node --test" }
+}
