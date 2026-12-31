@@ -56,6 +56,39 @@ test('transparent areas become blank paper', () => {
   assert.ok(Math.abs(mean(E.toLightness(img, 5, 5)) - 1) < 0.001);
 });
 
+test('a crop engraves only the chosen part of the photo', () => {
+  const img = rgba(100, 60, (x, y) => (x >= 50 && y < 30 ? 255 : 0));
+  const top = E.toLightness(img, 25, 15, { x: 0.5, y: 0, w: 0.5, h: 0.5 }), left = E.toLightness(img, 25, 30, { x: 0, y: 0, w: 0.5, h: 1 });
+  assert.ok(Math.min(...top) > 0.99, 'the white quarter');
+  assert.ok(Math.max(...left) < 0.01, 'the black half');
+  const zoomed = E.toLightness(img, 200, 120, { x: 0.6, y: 0.1, w: 0.2, h: 0.2 });
+  assert.ok(Math.min(...zoomed) > 0.99, 'enlarged from inside the white quarter');
+});
+
+test('see-through edges keep their own colour and report how solid they are', () => {
+  const img = rgba(20, 20, () => 0);
+  for (let i = 3; i < img.data.length; i += 4) img.data[i] = i % 80 < 40 ? 255 : 51;
+  const light = E.toLightness(img, 20, 20), alpha = E.toAlpha(img, 20, 20);
+  assert.ok(Math.max(...light) < 0.01, 'half clear black is still black');
+  assert.ok(Math.abs(alpha[2] - 1) < 1e-6 && Math.abs(alpha[15] - 0.2) < 1e-6);
+  assert.equal(E.toAlpha(rgba(5, 5, () => 9), 5, 5), null);
+});
+
+test('removed areas stay blank on both kinds of material', () => {
+  for (const marks of ['dark', 'light']) for (const tone of [0, 0.5, 1]) {
+    const cover = E.keep(E.toCoverage(flat(40, 40, tone), { marks, lightest: 0.1 }), Float32Array.from({ length: 1600 }, (_, i) => (i % 40 < 20 ? 1 : 0)));
+    const { fired } = E.dither(cover, 40, 40, 1.4);
+    for (let y = 0; y < 40; y++) for (let x = 20; x < 40; x++) assert.equal(fired[y * 40 + x], 0, `${marks} ${tone}`);
+  }
+});
+
+test('auto settings look only at the part being kept', () => {
+  const light = Float32Array.from({ length: 2000 }, (_, i) => (i < 1000 ? (i / 1000) * 0.4 : 1)), kept = Float32Array.from(light, (_, i) => (i < 1000 ? 1 : 0));
+  assert.ok(E.autoAdjust(light, kept).white < 0.5);
+  assert.ok(E.autoAdjust(light).white > 0.9);
+  assert.deepEqual(E.autoAdjust(light, new Float32Array(2000)), E.autoAdjust(light), 'nothing kept');
+});
+
 test('enlarging keeps the picture smooth and in range', () => {
   const g = E.toLightness(rgba(4, 4, (x) => x * 85), 40, 40);
   assert.equal(g.length, 1600);

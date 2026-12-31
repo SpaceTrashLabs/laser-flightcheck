@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Laser Flightcheck: turn a photo into engraving dots</title>
-  <meta name="description" content="Free tool that turns a photo into a dot pattern for laser engraving. Works with any laser. Your photo stays on your computer.">
+  <meta name="description" content="Free tool that turns a photo into a dot pattern for laser engraving. Crop it, clear the background and add a cut line. Works with any laser. Your photo stays on your computer.">
   <meta http-equiv="Content-Security-Policy" content="connect-src 'none'; form-action 'none'">
   <meta name="theme-color" content="#dde2e0">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23ffc800'/%3E%3Cg fill='%231b2123'%3E%3Ccircle cx='9' cy='23' r='5'/%3E%3Ccircle cx='21' cy='23' r='4'/%3E%3Ccircle cx='9' cy='11' r='3.2'/%3E%3Ccircle cx='21' cy='11' r='2'/%3E%3C/g%3E%3C/svg%3E">
@@ -44,11 +44,63 @@
         <div class="bed"><canvas id="view" tabindex="0" role="img"></canvas></div>
         <p id="viewNote" class="note"></p>
       </div>
+      <div id="editor" hidden>
+        <div id="cropBar" class="bar">
+          <label class="inline">Shape
+            <select id="ratio">
+              <option value="">Any</option>
+              <option value="photo">Same as photo</option>
+              <option value="1">Square</option>
+              <option value="1.25">5 × 4</option>
+              <option value="1.4">7 × 5</option>
+              <option value="1.5">6 × 4</option>
+              <option value="1.7777778">16 × 9</option>
+            </select>
+          </label>
+          <button id="turn" class="button plain" type="button">Turn on its side</button>
+          <button id="cropAll" class="button plain" type="button">Whole photo</button>
+          <span class="end">
+            <button id="cropCancel" class="button plain" type="button">Cancel</button>
+            <button id="cropDone" class="button main" type="button">Apply crop</button>
+          </span>
+        </div>
+        <div id="brushBar" class="bar">
+          <div class="choices" role="group" aria-label="Brush">
+            <button type="button" data-brush="remove" aria-pressed="true">Remove</button>
+            <button type="button" data-brush="keep" aria-pressed="false">Keep</button>
+          </div>
+          <label class="inline">Brush size<input id="brushSize" type="range" min="1" max="25" value="6"></label>
+          <button id="brushUndo" class="button plain" type="button" disabled>Undo</button>
+          <span class="end"><button id="brushDone" class="button main" type="button">Done</button></span>
+        </div>
+        <div class="bed">
+          <div id="pane">
+            <canvas id="editView"></canvas>
+            <div id="cropBox" role="group" tabindex="0" aria-label="Crop area. Arrow keys move it, Shift with arrow keys resizes it.">
+              <span data-handle="n"></span><span data-handle="e"></span><span data-handle="s"></span><span data-handle="w"></span>
+              <span data-handle="nw"></span><span data-handle="ne"></span><span data-handle="se"></span><span data-handle="sw"></span>
+            </div>
+            <div id="brushRing" hidden></div>
+          </div>
+        </div>
+        <p id="editNote" class="note"></p>
+      </div>
       <p id="fileError" class="problem" role="alert" hidden></p>
     </section>
 
     <form class="panel" novalidate>
       <fieldset id="photoFields" disabled>
+        <section>
+          <h2>Photo</h2>
+          <div class="pair">
+            <button id="cropStart" class="button" type="button">Crop</button>
+            <button id="findSubject" class="button" type="button">Remove background</button>
+            <button id="brushStart" class="button" type="button" hidden>Touch up edges</button>
+          </div>
+          <button id="restore" class="button plain" type="button" hidden>Put the background back</button>
+          <p id="subjectNote" class="problem" role="status" hidden></p>
+        </section>
+
         <section>
           <h2>Size</h2>
           <div class="row">
@@ -88,10 +140,31 @@
         </section>
 
         <section>
+          <h2>Cut outline</h2>
+          <label class="stack">Shape<select id="shape"><option value="">None</option><option value="rect">Rectangle</option><option value="oval">Oval</option><option value="subject">Around the subject</option></select></label>
+          <div class="row" id="outlineFields">
+            <label>Space around it<input id="gap" type="number" min="0" step="any" inputmode="decimal"></label>
+            <label id="cornerField">Corner radius<input id="corner" type="number" min="0" step="any" inputmode="decimal"></label>
+          </div>
+          <p id="pieceNote" class="note" role="status"></p>
+        </section>
+
+        <section>
           <h2>Download</h2>
           <button id="savePng" class="button main wide" type="button">Download PNG</button>
           <p id="pngNote" class="note"></p>
+          <div id="svgPart" class="burn" hidden>
+            <button id="saveSvg" class="button wide" type="button">Download SVG with cut line</button>
+            <p class="note">The SVG has the picture and the cut line together, at full size, for software other than LightBurn. The PNG is the picture alone.</p>
+          </div>
           <div class="burn" data-burn></div>
+          <div id="cutBurn" class="burn" hidden>
+            <div class="row">
+              <label><span>Cutting speed, <span id="cutUnit"></span></span><input data-key="cutSpeed" type="number" min="0" step="any" inputmode="decimal"></label>
+              <label>Cutting power %<input data-key="cutPower" type="number" min="0" max="100" step="any" inputmode="decimal"></label>
+            </div>
+            <p class="problem" role="alert" hidden></p>
+          </div>
           <button id="saveLb" class="button wide" type="button">Download LightBurn file</button>
         </section>
       </fieldset>
@@ -153,6 +226,7 @@
   </template>
 
   <script src="engine.js"></script>
+  <script src="background.js"></script>
   <script src="app.js"></script>
 </body>
 </html>
